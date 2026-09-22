@@ -111,6 +111,11 @@ class WP_Members_User {
 
 		$user = wp_signon( array(), is_ssl() );
 
+		// If cookies are disabled, the user can't log in even with a valid username and password.
+		if ( empty( $_COOKIE[ TEST_COOKIE ] ) ) {
+			$user = new WP_Error( 'test_cookie', wpmem_get_text( 'test_cookie' ) );
+		}
+
 		/**
 		 * Adds a hook point to hijack the login process.
 		 * 
