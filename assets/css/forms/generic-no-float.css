@@ -122,6 +122,7 @@ see https://rocketgeek.com/tips-and-tricks/load-a-custom-stylesheet/
 	margin: 0px;
 	max-width: 100%;
 	vertical-align: baseline;
+	clear:both;
 }
 
 #wpmem_reg input:focus,
