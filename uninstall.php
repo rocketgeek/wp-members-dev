@@ -30,7 +30,7 @@ if ( WP_UNINSTALL_PLUGIN ) {
 	if ( is_multisite() ) {
 
 		global $wpdb;
-		$wpmem_blog_ids = $wpdb->get_col( "SELECT blog_id FROM $wpdb->blogs" );
+		$wpmem_blog_ids = get_sites( array( 'fields' => 'ids' ) );
 		$wpmem_orig_blog_id = get_current_blog_id();
 
 		foreach ( $wpmem_blog_ids as $blog_id ) {
@@ -94,7 +94,6 @@ function wpmem_uninstall_options() {
 	delete_option( 'widget_wpmemwidget' );
 
 	// Delete view count transients.
-
 	$transients = $wpdb->get_results( 'SELECT option_name FROM ' . $wpdb->prefix . 'options WHERE option_name LIKE "%_transient_wpmem_user_counts%";' );
 	if ( $transients ) {
 		foreach ( $transients as $transient ) {
