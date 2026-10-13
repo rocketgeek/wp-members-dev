@@ -321,8 +321,6 @@ class WP_Members_User_Profile {
 		}
 		
 		global $current_screen, $user_id, $wpmem;
-		// @todo Check this as a possible inclusion for front-end use.
-		$display = ( ! isset( $current_screen ) || is_null( $current_screen ) || 'profile' == $current_screen->base ) ? 'user' : 'admin';
 	
 		// This is a native WP global variable (intentional).
 		if ( ! $user_id ) {
@@ -333,7 +331,22 @@ class WP_Members_User_Profile {
 			}
 		}
 
-		// $wpmem_fields = ( 'admin' == $display ) ? self::get_fields( 'profile_admin' ) : self::get_fields( 'profile_dashboard' );
+		/** This filter is documented in includes/class-wp-members-user-profile.php */
+		$required_capability = apply_filters( 'wpmem_user_profile_caps', 'edit_users' );
+
+		/*
+		 * The 'user' and 'admin' $display values are for managing the screen view, not the
+		 * role or capability of the user. Capabilities still need to be checked for any actions
+		 * that are only available to admins (i.e. activate user, extend expiration, etc.).
+		 */
+		$display = 'user'; // Default unless capability and screen view pass validation.
+		// Only allow $display to be set to 'admin' if the current user has the required capability (default: edit_users).
+		if ( current_user_can( $required_capability ) ) {
+			if ( isset( $current_screen ) && ! is_null( $current_screen ) && 'user-edit' == $current_screen->base ) {
+				$display = 'admin';
+			}
+		}
+
 		$wpmem_fields = ( 'admin' == $display ) ? self::get_fields( 'all' ) : self::get_fields( 'profile' );
 	
 		// Check for password field before exclusions, just in case we are activating a user (otherwise password is removed on user/admin profiles).
@@ -378,10 +391,10 @@ class WP_Members_User_Profile {
 				&& $field['type'] != 'image'
 			    && $field['type'] != 'textarea' ) {
 				
-				( isset( $_POST[ $meta ] ) ) ? $fields[ $meta ] = wpmem_get_sanitized( $meta, '' ) : false;
+				( isset( $_POST[ $meta ] ) && 'password' != $field['type'] ) ? $fields[ $meta ] = wpmem_get_sanitized( $meta, '' ) : false;
 				
 				// For user profile (not admin).
-				if ( 'admin' != $display ) {
+				if ( 'user' == $display ) {
 					// Check for required fields.
 					if ( ! $field['required'] ) {
 						$chk = true;
@@ -417,7 +430,7 @@ class WP_Members_User_Profile {
 		// Handle meta update, skip excluded fields.
 		foreach ( $fields as $key => $val ) {
 			if ( ! in_array( $key, $exclude ) ) {
-				if ( ( 'admin' != $display && true == $chk ) || 'admin' == $display ) {
+				if ( ( 'user' == $display && true == $chk ) || 'admin' == $display ) {
 					update_user_meta( $user_id, $key, $val );
 				}
 			}
@@ -425,12 +438,10 @@ class WP_Members_User_Profile {
 
 		if ( ! empty( $_FILES ) ) {
 			$wpmem->user->upload_user_files( $user_id, $wpmem->fields );
-		}	
+		}
 
-		/** This filter is documented in includes/class-wp-members-user-profile.php */
-		$required_capability = apply_filters( 'wpmem_user_profile_caps', 'edit_users' );
-
-		if ( 'admin' == $display || current_user_can( $required_capability ) ) {
+		// Actions are only available to users with the required capability, regardless of $display value (default: edit_users).
+		if ( current_user_can( $required_capability ) ) {
 			if ( $wpmem->mod_reg == 1 ) {
 
 				$wpmem_activate_user = wpmem_get_sanitized( 'activate_user', -1, 'post', 'int' );
