@@ -691,10 +691,11 @@ function wpmem_woo_edit_account_save( $user_id ) {
 				$field_type = wpmem_get_field_type( $meta );
 				if ( 'multiselect' == $field_type || 'multicheckbox' == $field_type ) {
 					$value = wpmem_get( $meta, false );
-					$value = implode( $field['delimiter'], $value );
+					// Nothing selected: the browser does not send the field, so there is no array to join.
+					$value = ( is_array( $value ) ) ? implode( $field['delimiter'], $value ) : '';
 					$sanitized_value = sanitize_text_field( $value );
 				} else {
-					$sanitized_value = wpmem_get_sanitized( $meta, 'post', $field_type );
+					$sanitized_value = wpmem_get_sanitized( $meta, '', 'post', $field_type );
 				}
 				update_user_meta( $user_id, $meta, $sanitized_value );
 			}
